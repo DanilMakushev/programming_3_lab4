@@ -1,0 +1,77 @@
+name: 'lab4'
+
+on:
+  push:
+    branches:
+      - main
+      - feature/github_actions
+
+env:
+  Version_Project: "0.1"
+  Version_Release: "0.1"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    permissions: write-all
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Build project
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: file-windows
+          path: build/Release/lab4.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    permissions: write-all
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Build project
+        run: |
+          cmake -B build
+          cmake --build build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: file-linux
+          path: build/lab4
+
+  create-release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: file-windows
+          path: dist/windows
+
+      - name: Download Linux artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: file-linux
+          path: dist/linux
+
+      - name: Create Release and Upload Assets
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ env.Version_Release }}
+          name: Release ${{ env.Version_Release }}
+          draft: false
+          prerelease: false
+          files: |
+            dist/windows/lab4.exe
+            dist/linux/lab4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
